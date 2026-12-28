@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deteksi Penyakit Tanaman Bawang (ResNet50)</title>
+<meta name="description" content="Unggah foto tanaman bawang dan dapatkan prediksi penyakit langsung di browser, tanpa server.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#eaf6ee; --bg2:#fbf5e8; --card:rgba(255,255,255,.78); --card-solid:#ffffff;
+  --text:#12241a; --muted:#5b6f63; --line:#d9e6dd;
+  --accent:#16a05a; --accent2:#0b7a42; --accent-soft:#e1f5ea; --amber:#e39a1b;
+  --good:#16a05a; --mid:#d4880a; --bad:#d9453f; --good-bg:#e1f5ea; --mid-bg:#fdf0d6; --bad-bg:#fce3e1;
+  --shadow:0 18px 50px -18px rgba(15,70,40,.28); --track:#e4ece7; --glow:rgba(22,160,90,.35);
+  --blob1:rgba(22,160,90,.30); --blob2:rgba(227,154,27,.26); --blob3:rgba(34,170,200,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg1:#0a130e; --bg2:#13150d; --card:rgba(22,33,26,.78); --card-solid:#17231c;
+    --text:#e9f3ec; --muted:#9db3a4; --line:#2a3b30;
+    --accent:#42d489; --accent2:#22b46c; --accent-soft:#17362653; --amber:#f2b552;
+    --good:#42d489; --mid:#f2b552; --bad:#ff7d76; --good-bg:#17362699; --mid-bg:#3a2d1299; --bad-bg:#3e1c1c99;
+    --shadow:0 18px 50px -18px rgba(0,0,0,.7); --track:#263429; --glow:rgba(66,212,137,.30);
+    --blob1:rgba(34,180,108,.22); --blob2:rgba(242,181,82,.14); --blob3:rgba(60,170,210,.14);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg1)}
+body{margin:0;min-height:100vh;color:var(--text);line-height:1.55;
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:transparent;overflow-x:hidden}
+/* ---------- latar bergerak ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(160deg,var(--bg1),var(--bg2))}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);animation:float 18s ease-in-out infinite}
+.b1{width:480px;height:480px;left:-120px;top:-100px;background:var(--blob1)}
+.b2{width:420px;height:420px;right:-100px;top:10%;background:var(--blob2);animation-delay:-6s}
+.b3{width:380px;height:380px;left:35%;bottom:-160px;background:var(--blob3);animation-delay:-11s}
+@keyframes float{50%{transform:translate(40px,-30px) scale(1.08)}}
+.bg::after{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:radial-gradient(circle at 1px 1px,rgba(120,150,130,.16) 1px,transparent 0);background-size:26px 26px}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:34px 18px 44px}
+/* ---------- hero ---------- */
+.hero{text-align:center;margin-bottom:26px}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-size:.78rem;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--accent2);background:var(--accent-soft);border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.eyebrow{color:var(--accent)}}
+.logo{width:76px;height:76px;margin:16px auto 10px;display:grid;place-items:center;font-size:2.5rem;border-radius:24px;
+  background:linear-gradient(145deg,#fff7e2,#ffe2a8);box-shadow:0 16px 34px -10px rgba(227,154,27,.55),inset 0 -4px 0 rgba(227,154,27,.25);
+  animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
+h1{margin:0;font-size:clamp(1.9rem,5vw,3.1rem);line-height:1.1;letter-spacing:-.03em;font-weight:800}
+.grad{background:linear-gradient(90deg,var(--accent),#7ccf5a 45%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:660px;margin:12px auto 18px;color:var(--muted);font-size:1.02rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:18px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:14px;background:var(--card);
+  border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:.86rem;font-weight:600}
+.chip .ic{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:9px;padding:8px 16px;border-radius:999px;background:var(--card-solid);
+  border:1px solid var(--line);font-size:.88rem;font-weight:600;box-shadow:var(--shadow);max-width:100%}
+.dot{width:9px;height:9px;border-radius:50%;background:#d9a50b;flex:none;animation:pulse 1.4s infinite}
+.dot.ok{background:var(--good);animation:none;box-shadow:0 0 0 4px var(--glow)}.dot.err{background:var(--bad);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+.pbar{max-width:340px;height:6px;margin:12px auto 0;border-radius:6px;background:var(--track);overflow:hidden}
+.pbar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#8be0b0);transition:width .25s}
+.pbar.indet>div{width:40%;animation:slide 1.2s infinite ease-in-out}
+@keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
+/* ---------- stepper ---------- */
+.steps{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 auto 22px;max-width:560px}
+.step{display:flex;align-items:center;gap:9px;font-size:.86rem;font-weight:600;color:var(--muted);transition:.25s}
+.step i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.82rem;
+  background:var(--card-solid);border:1.5px solid var(--line);transition:.25s}
+.step.active{color:var(--text)}.step.active i{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;
+  box-shadow:0 6px 16px -4px var(--glow);transform:scale(1.08)}
+.step.done i{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.bar{flex:1;height:2px;min-width:18px;background:var(--line);border-radius:2px}
+@media(max-width:520px){.step span{display:none}.step.active span{display:inline}}
+/* ---------- kartu ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.card{position:relative;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);
+  border-radius:24px;box-shadow:var(--shadow);overflow:hidden;--lvl:var(--accent);animation:up .7s both}
+.card:nth-child(2){animation-delay:.12s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--lvl),transparent 85%);opacity:.9}
+.card[data-level=good]{--lvl:var(--good)}.card[data-level=mid]{--lvl:var(--mid)}.card[data-level=bad]{--lvl:var(--bad)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.tab{display:flex;align-items:center;gap:10px;padding:16px 20px 12px;font-weight:700;font-size:.95rem}
+.tab .tic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.ic{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage{position:relative;margin:6px 18px 14px;border-radius:18px;min-height:310px;background:var(--card-solid);overflow:hidden;
+  box-shadow:inset 0 0 0 1px var(--line)}
+.drop{position:absolute;inset:0;border:2px dashed var(--line);border-radius:18px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:5px;text-align:center;padding:18px;cursor:pointer;color:var(--muted);transition:.2s;
+  background:radial-gradient(circle at 50% 38%,var(--accent-soft),transparent 62%)}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--accent);outline:none;background:radial-gradient(circle at 50% 38%,var(--accent-soft),var(--accent-soft) 100%)}
+.drop .big{width:64px;height:64px;padding:16px;border-radius:50%;background:var(--card-solid);color:var(--accent);
+  box-shadow:0 10px 24px -8px var(--glow);animation:bob 3.2s ease-in-out infinite;margin-bottom:6px}
+.drop b{color:var(--text);font-size:1.05rem}
+.drop .or{font-size:.8rem;opacity:.8}
+.drop.disabled{opacity:.55;pointer-events:none}
+#preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--track)}
+.float{position:absolute;top:10px;right:10px;z-index:3}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--text);cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12);transition:.15s}
+.iconbtn:hover{border-color:var(--bad);color:var(--bad);transform:rotate(90deg)}
+#camView{position:absolute;inset:0;background:#000;display:flex;flex-direction:column}
+#video{flex:1;width:100%;min-height:0;object-fit:cover}
+.camactions{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(0,0,0,.6)}
+.scan{position:absolute;left:0;right:0;height:3px;top:0;z-index:2;background:linear-gradient(90deg,transparent,#7bffb4,transparent);
+  box-shadow:0 0 22px 7px rgba(80,255,150,.55);animation:scan 1.3s infinite ease-in-out alternate}
+@keyframes scan{from{top:2%}to{top:97%}}
+.toolbar{display:flex;gap:8px;justify-content:center;padding:0 18px 4px;flex-wrap:wrap}
+.tool{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--text);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;transition:.15s}
+.tool .ic{color:var(--accent)}
+.tool:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 18px -8px var(--glow)}
+.actions{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;padding:12px 18px 20px}
+.btn{font:inherit;font-weight:700;padding:14px 16px;border-radius:14px;border:1px solid var(--line);cursor:pointer;transition:.18s;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;position:relative;overflow:hidden}
+.btn.ghost{background:var(--card-solid);color:var(--text)}.btn.ghost:hover{border-color:var(--accent)}
+.btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 12px 24px -8px var(--glow)}
+.btn.primary::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transition:left .6s}
+.btn.primary:hover:not(:disabled)::after{left:130%}
+.btn.primary:hover:not(:disabled){transform:translateY(-2px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.small{padding:10px 16px}
+.btn.busy .ic{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- panel hasil ---------- */
+.panel{padding:6px 22px 24px;min-height:360px}
+.empty{height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);text-align:center}
+.empty .eb{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);animation:bob 3.6s ease-in-out infinite}
+.empty .eb .ic{width:34px;height:34px}
+.sk{height:16px;border-radius:8px;margin:15px 0;background:linear-gradient(90deg,var(--track),var(--line),var(--track));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.top{display:flex;gap:18px;align-items:center}
+.ring{position:relative;width:112px;height:112px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 7px var(--glow))}
+.ring .bgc{stroke:var(--track)}.ring .fg{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:1.4rem}
+.thumb{width:46px;height:46px;border-radius:14px;object-fit:cover;border:2px solid var(--lvl);flex:none;box-shadow:0 6px 14px -6px var(--glow)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:.78rem;font-weight:800;letter-spacing:.02em}
+.badge.good{background:var(--good-bg);color:var(--good)}.badge.mid{background:var(--mid-bg);color:var(--mid)}.badge.bad{background:var(--bad-bg);color:var(--bad)}
+h2{margin:8px 0 2px;font-size:1.65rem;line-height:1.15;letter-spacing:-.02em;font-weight:800;overflow-wrap:anywhere}
+.sub{margin:0;color:var(--muted);font-size:.9rem}
+.notice{margin:18px 0 0;padding:12px 14px;border-radius:14px;background:var(--mid-bg);color:var(--mid);font-size:.89rem;font-weight:500;border:1px solid rgba(212,136,10,.25)}
+h3{margin:22px 0 6px;font-size:.76rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800}
+.row{display:grid;grid-template-columns:24px minmax(90px,36%) 1fr 56px;gap:10px;align-items:center;margin:10px 0;font-size:.92rem}
+.rank{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;background:var(--accent-soft);color:var(--accent)}
+.row.first .rank{background:linear-gradient(135deg,#ffd76a,#f0a81c);color:#5a3a00}
+.nm{overflow-wrap:anywhere;font-weight:600}
+.track{height:11px;border-radius:7px;background:var(--track);overflow:hidden}
+.fill{height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,var(--accent),#8be0b0);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.row.first .fill{background:linear-gradient(90deg,var(--accent2),var(--accent),#8be0b0);box-shadow:0 0 12px var(--glow)}
+.pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.tips{margin:0;padding:0;list-style:none}
+.tips li{display:flex;gap:10px;align-items:flex-start;margin:9px 0;font-size:.9rem;color:var(--text)}
+.tips li .ic{width:18px;height:18px;margin-top:2px;color:var(--accent);background:var(--accent-soft);border-radius:50%;padding:3px}
+details{margin-top:16px}summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.9rem}
+.small{color:var(--muted);font-size:.82rem;margin:14px 0 0}
+/* ---------- footer ---------- */
+.foot{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:22px}
+@media(max-width:880px){.foot{grid-template-columns:1fr}}
+.fcard{padding:16px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:.85rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.fcard b{display:flex;align-items:center;gap:8px;color:var(--text);margin-bottom:5px;font-size:.92rem}
+.fcard p{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;pointer-events:none;
+  background:#16241b;color:#fff;padding:12px 18px;border-radius:14px;font-size:.9rem;max-width:90vw;transition:.25s;z-index:20;
+  box-shadow:0 14px 30px -10px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+[hidden]{display:none!important}
+@media(max-width:520px){.wrap{padding-top:22px}.top{gap:12px}.ring{width:92px;height:92px}.ring .num{font-size:1.15rem}h2{font-size:1.35rem}.row{grid-template-columns:22px minmax(70px,34%) 1fr 48px;gap:8px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<main class="wrap">
+  <header class="hero">
+    <span class="eyebrow"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>ONION-SCAN AI</span>
+    <div class="logo">🧅</div>
+    <h1>Deteksi Penyakit <span class="grad">Tanaman Bawang</span></h1>
+    <p class="lead">Unggah foto daun atau umbi bawang, dan model CNN ResNet50 akan memperkirakan penyakitnya.
+      Analisis berjalan <b>langsung di browser Anda</b> dan foto tidak dikirim ke server mana pun.</p>
+    <div class="chips">
+      <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14zM5 19l7-7"/></svg><span><span id="nClass">15</span> kelas penyakit &amp; kondisi</span></span>
+      <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span>Akurasi uji ±<span id="acc2">90,5%</span></span></span>
+    </div>
+    <div class="pill" role="status"><span class="dot" id="dot"></span><span id="statusText">Memuat model…</span></div>
+    <div class="pbar" id="pbarWrap"><div id="pbar"></div></div>
+  </header>
+
+  <nav class="steps" aria-label="Langkah">
+    <div class="step active" id="st1"><i>1</i><span>Unggah foto</span></div><div class="bar"></div>
+    <div class="step" id="st2"><i>2</i><span>Analisis</span></div><div class="bar"></div>
+    <div class="step" id="st3"><i>3</i><span>Lihat hasil</span></div>
+  </nav>
+
+  <div class="grid">
+    <!-- ============ KIRI: INPUT ============ -->
+    <section class="card" aria-label="Unggah foto">
+      <div class="tab"><span class="tic"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg></span>Unggah foto tanaman bawang</div>
+      <div class="stage" id="stage">
+        <div class="drop disabled" id="drop" tabindex="0" role="button" aria-label="Pilih atau seret foto">
+          <svg class="ic big" viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+          <b>Letakkan gambar di sini</b>
+          <span class="or">— atau —</span>
+          <span>Klik untuk mengunggah</span>
+          <span class="or">JPG, PNG, WebP · bisa juga tempel dengan Ctrl+V</span>
+        </div>
+        <img id="preview" alt="Foto yang dipilih" hidden>
+        <div class="scan" id="scan" hidden></div>
+        <button class="iconbtn float" id="removeBtn" aria-label="Hapus foto" title="Hapus foto" hidden>
+          <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div id="camView" hidden>
+          <video id="video" autoplay playsinline muted></video>
+          <div class="camactions">
+            <button class="btn primary small" id="snapBtn">Ambil foto</button>
+            <button class="btn ghost small" id="closeCam">Tutup</button>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="tool" id="btnUpload" title="Pilih dari perangkat"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>Unggah</button>
+        <button class="tool" id="btnCam" title="Gunakan kamera"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Kamera</button>
+        <button class="tool" id="btnPaste" title="Tempel dari clipboard"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 011-1h4a1 1 0 011 1v1"/></svg>Tempel</button>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="clearBtn">Hapus</button>
+        <button class="btn primary" id="submitBtn" disabled>
+          <svg class="ic" id="submitIcon" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/></svg>
+          <span id="submitLabel">Analisis foto</span></button>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+    </section>
+
+    <!-- ============ KANAN: HASIL ============ -->
+    <section class="card" id="resultCard" aria-label="Hasil diagnosis" aria-live="polite">
+      <div class="tab"><span class="tic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6"/></svg></span>Hasil diagnosis</div>
+      <div class="panel">
+        <div class="empty" id="empty">
+          <div class="eb"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></div>
+          <div><b>Belum ada hasil</b><br>Pilih foto lalu tekan <b>Analisis foto</b>.</div>
+        </div>
+        <div id="loading" hidden>
+          <div class="sk" style="width:55%;height:28px"></div><div class="sk" style="width:35%"></div>
+          <div class="sk"></div><div class="sk"></div><div class="sk"></div>
+        </div>
+        <div id="result" hidden>
+          <div class="top">
+            <div class="ring">
+              <svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="42" fill="none" stroke-width="10"/>
+                <circle class="fg" id="ringFg" cx="50" cy="50" r="42" fill="none" stroke-width="10" stroke-linecap="round"
+                        stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+              <div class="num" id="ringNum">0%</div>
+            </div>
+            <div style="min-width:0">
+              <span class="badge" id="badge"></span>
+              <h2 id="top1"></h2>
+              <p class="sub" id="conf"></p>
+            </div>
+          </div>
+          <div class="notice" id="notice" hidden></div>
+          <h3>3 kemungkinan teratas</h3>
+          <div id="bars"></div>
+          <h3>Langkah selanjutnya</h3>
+          <ul class="tips" id="tips"></ul>
+          <details><summary>Lihat semua kelas</summary><div id="all"></div></details>
+          <p class="small" id="timing"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <div class="fcard"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Catatan penting</b>
+      <p>Hasil ini hanya alat bantu, bukan diagnosis final. Model hanya mengenal kelas yang ada di datanya dan tetap memilih salah satu kelas walaupun foto bukan tanaman bawang.</p></div>
+    <div class="fcard"><b><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Teknologi</b>
+      <p>ResNet50 (TensorFlow/Keras) dan ONNX Runtime Web.</p></div>
+  </div>
+</main>
+<canvas id="canvas" width="224" height="224" hidden></canvas>
+<div id="toast" role="alert"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+/* ===================== PENGATURAN (ubah bila perlu) ===================== */
+const MODEL_URL     = "model.onnx";            // boleh diganti URL lain yang mengizinkan CORS
+const CLASSES_URL   = "class_names.json";
+const IMG_SIZE      = 224;
+const LOW_CONF      = 0.60;                    // di bawah ini: "keyakinan rendah"
+const AMBIGUOUS_GAP = 0.20;                    // selisih top-1 dan top-2 di bawah ini: "model ragu"
+const ORT_WASM_PATH = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+const LABEL_ALIAS   = {};                      // contoh: {"Healthy leaves": "Daun sehat"}
+/* ======================================================================== */
+
+const $ = id => document.getElementById(id);
+let session = null, classNames = [], imgEl = null, objectUrl = null, stream = null, busy = false, toastTimer = null;
+
+/* Preprocessing identik dengan tf.keras.applications.resnet50.preprocess_input:
+   RGB -> BGR, lalu kurangi rata-rata ImageNet (B=103.939, G=116.779, R=123.68). Tanpa pembagian 255. */
+function preprocessRGBA(rgba, size) {
+  const n = size * size, out = new Float32Array(n * 3);
+  for (let i = 0, j = 0; i < n; i++, j += 3) {
+    const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+    out[j]     = b - 103.939;
+    out[j + 1] = g - 116.779;
+    out[j + 2] = r - 123.68;
+  }
+  return out;                               // susunan NHWC: [1, size, size, 3]
+}
+
+function softmaxIfNeeded(v) {
+  let sum = 0, ok = true;
+  for (const x of v) { sum += x; if (x < 0 || x > 1) ok = false; }
+  if (ok && Math.abs(sum - 1) < 1e-2) return Array.from(v);
+  const m = Math.max(...v), e = Array.from(v, x => Math.exp(x - m)), s = e.reduce((a, b) => a + b, 0);
+  return e.map(x => x / s);
+}
+
+function prettyName(raw) {
+  if (raw === undefined) return "?";
+  if (LABEL_ALIAS[raw]) return LABEL_ALIAS[raw];
+  return String(raw).replace(/_augment$/i, "").replace(/_/g, " ").trim();
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
+}
+
+function setStatus(text, state) {
+  $("statusText").textContent = text;
+  $("dot").className = "dot" + (state ? " " + state : "");
+}
+
+function setStep(n) {
+  for (let i = 1; i <= 3; i++) $("st" + i).className = "step" + (i === n ? " active" : i < n ? " done" : "");
+}
+
+function updateSubmit() { $("submitBtn").disabled = !(session && imgEl && !busy); }
+
+function animateNumber(el, to, ms) {
+  const t0 = performance.now();
+  const tick = now => {
+    const k = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(to * eased) + "%";
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ---------- memuat model ---------- */
+async function fetchWithProgress(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Gagal mengunduh ${url} (HTTP ${res.status})`);
+  const total = Number(res.headers.get("Content-Length")) || 0;
+  const reader = res.body.getReader(), chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.length;
+    const mb = (loaded / 1e6).toFixed(1);
+    if (total && loaded <= total) {
+      $("pbarWrap").classList.remove("indet");
+      $("pbar").style.width = (loaded / total * 100).toFixed(0) + "%";
+      setStatus(`Mengunduh model… ${mb} / ${(total / 1e6).toFixed(1)} MB`);
+    } else {
+      $("pbarWrap").classList.add("indet");
+      setStatus(`Mengunduh model… ${mb} MB`);
+    }
+  }
+  const buf = new Uint8Array(loaded); let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return buf;
+}
+
+async function init() {
+  try {
+    if (location.protocol === "file:") {
+      throw new Error("halaman dibuka lewat klik ganda (file://). Jalankan 'python -m http.server 8000' di folder ini lalu buka http://localhost:8000, atau gunakan link GitHub Pages.");
+    }
+    if (typeof ort === "undefined") throw new Error("library ONNX Runtime gagal dimuat (cek koneksi internet).");
+    ort.env.wasm.wasmPaths = ORT_WASM_PATH;
+    ort.env.wasm.numThreads = 1;            // GitHub Pages tidak mendukung multi-thread (cross-origin isolation)
+    const cr = await fetch(CLASSES_URL);
+    if (!cr.ok) throw new Error(`File ${CLASSES_URL} tidak ditemukan`);
+    classNames = await cr.json();
+    $("nClass").textContent = classNames.length;
+    const bytes = await fetchWithProgress(MODEL_URL);
+    setStatus("Menyiapkan model…");
+    $("pbarWrap").classList.add("indet");
+    session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+    $("pbarWrap").hidden = true;
+    setStatus(`Model siap · ${classNames.length} kelas`, "ok");
+    $("drop").classList.remove("disabled");
+    updateSubmit();
+  } catch (e) {
+    console.error(e);
+    $("pbarWrap").hidden = true;
+    setStatus("Gagal memuat model: " + e.message, "err");
+  }
+}
+
+/* ---------- mengelola gambar ---------- */
+function showPanel(which) {
+  $("empty").hidden = which !== "empty";
+  $("loading").hidden = which !== "loading";
+  $("result").hidden = which !== "result";
+  if (which !== "result") $("resultCard").removeAttribute("data-level");
+}
+
+function setImage(blob) {
+  if (!blob || !String(blob.type).startsWith("image/")) { toast("File yang dipilih bukan gambar."); return; }
+  closeCamera();
+  const url = URL.createObjectURL(blob), img = new Image();
+  img.onload = () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = url; imgEl = img;
+    $("preview").src = url; $("preview").hidden = false;
+    $("drop").hidden = true; $("removeBtn").hidden = false;
+    showPanel("empty"); setStep(2); updateSubmit();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("Gambar tidak dapat dibaca."); };
+  img.src = url;
+}
+
+function clearAll() {
+  closeCamera();
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = null; imgEl = null;
+  $("preview").hidden = true; $("preview").removeAttribute("src");
+  $("drop").hidden = false; $("removeBtn").hidden = true; $("scan").hidden = true;
+  showPanel("empty"); setStep(1); updateSubmit();
+}
+
+/* ---------- kamera & clipboard ---------- */
+async function openCamera() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("camera").click(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    $("video").srcObject = stream;
+    $("camView").hidden = false; $("drop").hidden = true; $("preview").hidden = true;
+  } catch (e) {
+    toast("Kamera tidak dapat diakses (" + e.name + "). Memakai input kamera perangkat.");
+    $("camera").click();
+  }
+}
+function closeCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("camView").hidden = true;
+  if (!imgEl) $("drop").hidden = false; else $("preview").hidden = false;
+}
+function snapPhoto() {
+  const v = $("video"); if (!v.videoWidth) { toast("Kamera belum siap."); return; }
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(b => setImage(b), "image/jpeg", 0.92);
+}
+async function pasteFromClipboard() {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const it of items) {
+      const type = it.types.find(t => t.startsWith("image/"));
+      if (type) { setImage(await it.getType(type)); return; }
+    }
+    toast("Tidak ada gambar di clipboard.");
+  } catch (e) { toast("Tidak bisa membaca clipboard. Coba tekan Ctrl+V di halaman ini."); }
+}
+
+/* ---------- analisis & tampilan hasil ---------- */
+const TIPS = {
+  good: ["Tetap pantau tanaman secara rutin, terutama setelah hujan atau saat cuaca lembap.",
+         "Foto ulang bila muncul bercak, perubahan warna, atau daun menguning.",
+         "Jaga kebersihan lahan dan drainase agar tanaman tetap sehat."],
+  bad:  ["Konfirmasikan dengan penyuluh pertanian atau ahli sebelum mengambil tindakan.",
+         "Foto beberapa daun dari sudut berbeda untuk memastikan hasilnya konsisten.",
+         "Jangan menentukan penggunaan pestisida hanya dari hasil aplikasi ini."],
+  mid:  ["Ambil foto lebih dekat pada bagian yang bergejala, dengan cahaya alami yang cukup.",
+         "Coba beberapa foto dari sudut berbeda lalu bandingkan hasilnya.",
+         "Jika tetap ragu, konsultasikan dengan penyuluh pertanian."]
+};
+const CHECK = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12l4 4L19 7"/></svg>';
+
+function barRow(rank, name, p, first) {
+  const row = document.createElement("div"); row.className = "row" + (first ? " first" : "");
+  const r = document.createElement("span"); r.className = "rank"; r.textContent = rank;
+  const n = document.createElement("span"); n.className = "nm"; n.textContent = prettyName(name);
+  const t = document.createElement("div"); t.className = "track";
+  const f = document.createElement("div"); f.className = "fill"; t.appendChild(f);
+  const pc = document.createElement("span"); pc.className = "pct"; pc.textContent = (p * 100).toFixed(1) + "%";
+  row.append(r, n, t, pc);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = (p * 100).toFixed(1) + "%"; }));
+  return row;
+}
+
+function showResult(probs, ms) {
+  const order = probs.map((p, i) => i).sort((a, b) => probs[b] - probs[a]);
+  const b1 = order[0], b2 = order[1], p1 = probs[b1], p2 = probs[b2];
+  const name = classNames[b1];
+  const healthy = /healthy|sehat/i.test(String(name));
+  const lowConf = p1 < LOW_CONF, ambiguous = p1 - p2 < AMBIGUOUS_GAP;
+  const level = p1 >= 0.8 ? "good" : p1 >= LOW_CONF ? "mid" : "bad";            // warna cincin = tingkat keyakinan
+  const tone  = lowConf || ambiguous ? "mid" : healthy ? "good" : "bad";          // warna kartu & saran = jenis hasil
+  const color = level === "good" ? "var(--good)" : level === "mid" ? "var(--mid)" : "var(--bad)";
+
+  $("resultCard").dataset.level = tone;
+  $("top1").textContent = prettyName(name);
+  $("conf").textContent = "Tingkat keyakinan " + (p1 * 100).toFixed(1) + "%";
+  animateNumber($("ringNum"), Math.round(p1 * 100), 900);
+  const fg = $("ringFg"); fg.style.stroke = color; fg.style.strokeDashoffset = "263.9";
+  requestAnimationFrame(() => requestAnimationFrame(() => { fg.style.strokeDashoffset = String(263.9 * (1 - p1)); }));
+
+  const badge = $("badge");
+  if (lowConf)       { badge.className = "badge mid";  badge.textContent = "Keyakinan rendah"; }
+  else if (healthy)  { badge.className = "badge good"; badge.textContent = "Tampak sehat"; }
+  else               { badge.className = "badge bad";  badge.textContent = "Terindikasi penyakit"; }
+
+  const msgs = [];
+  if (lowConf) msgs.push("Keyakinan model rendah. Foto mungkin kurang jelas, terlalu jauh, atau bukan tanaman bawang. Coba foto lebih dekat dan terang.");
+  if (ambiguous) msgs.push(`Model ragu antara ${prettyName(classNames[b1])} (${(p1 * 100).toFixed(0)}%) dan ${prettyName(classNames[b2])} (${(p2 * 100).toFixed(0)}%). Coba foto lain dari sudut berbeda, dan konfirmasikan ke ahli.`);
+  const nt = $("notice"); nt.hidden = msgs.length === 0;
+  nt.replaceChildren(...msgs.map(m => { const q = document.createElement("p"); q.style.margin = "4px 0"; q.textContent = m; return q; }));
+
+  $("tips").innerHTML = TIPS[tone].map(t => `<li>${CHECK}<span>${t}</span></li>`).join("");
+  $("bars").replaceChildren(...order.slice(0, 3).map((i, k) => barRow(k + 1, classNames[i], probs[i], k === 0)));
+  $("all").replaceChildren(...order.map((i, k) => barRow(k + 1, classNames[i], probs[i], false)));
+  $("timing").textContent = "Waktu analisis: " + (ms / 1000).toFixed(2) + " detik (di perangkat Anda).";
+  showPanel("result"); $("resultCard").dataset.level = tone; setStep(3);
+  if (window.matchMedia("(max-width:880px)").matches) $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function submit() {
+  if (!session || !imgEl || busy) return;
+  busy = true; updateSubmit();
+  showPanel("loading"); $("scan").hidden = false;
+  $("submitLabel").textContent = "Menganalisis…"; $("submitBtn").classList.add("busy");
+  await new Promise(r => setTimeout(r, 60));                       // beri waktu UI menampilkan animasi
+  try {
+    const ctx = $("canvas").getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(imgEl, 0, 0, IMG_SIZE, IMG_SIZE);                // diubah ke 224x224 seperti saat training
+    const data = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE).data;
+    const t0 = performance.now();
+    const input = new ort.Tensor("float32", preprocessRGBA(data, IMG_SIZE), [1, IMG_SIZE, IMG_SIZE, 3]);
+    const out = await session.run({ [session.inputNames[0]]: input });
+    const probs = softmaxIfNeeded(out[session.outputNames[0]].data);
+    showResult(probs, performance.now() - t0);
+  } catch (e) {
+    console.error(e); showPanel("empty"); setStep(2); toast("Gagal menganalisis: " + e.message);
+  } finally {
+    busy = false; $("scan").hidden = true; $("submitLabel").textContent = "Analisis foto";
+    $("submitBtn").classList.remove("busy"); updateSubmit();
+  }
+}
+
+/* ---------- interaksi ---------- */
+$("btnUpload").onclick = () => $("file").click();
+$("btnCam").onclick = openCamera;
+$("btnPaste").onclick = pasteFromClipboard;
+$("snapBtn").onclick = snapPhoto;
+$("closeCam").onclick = closeCamera;
+$("removeBtn").onclick = clearAll;
+$("clearBtn").onclick = clearAll;
+$("submitBtn").onclick = submit;
+for (const id of ["file", "camera"]) {
+  $(id).addEventListener("change", e => { if (e.target.files[0]) setImage(e.target.files[0]); e.target.value = ""; });
+}
+const drop = $("drop"), stage = $("stage");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+["dragenter", "dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+stage.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) setImage(f); });
+document.addEventListener("paste", e => {
+  const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith("image/"));
+  if (it) setImage(it.getAsFile());
+});
+
+init();
+</script>
+</body>
+</html>
