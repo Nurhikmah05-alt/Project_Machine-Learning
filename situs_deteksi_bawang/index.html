@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deteksi Penyakit Tanaman Bawang (ResNet50)</title>
+<meta name="description" content="Unggah foto tanaman bawang dan dapatkan prediksi penyakit langsung di browser, tanpa server.">
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --text: #1d2a22; --muted: #5d6b62;
+    --accent: #2e7d4f; --accent-soft: #e3f1e8; --border: #dfe4dc; --warn: #b45309; --warn-bg: #fff4e0;
+    --bar: #2e7d4f; --bar-bg: #e8ece6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121814; --card: #1b241e; --text: #e8efe9; --muted: #9db0a2;
+      --accent: #5cc486; --accent-soft: #1f3a2a; --border: #2c3a30; --warn: #f5b25a; --warn-bg: #3a2b12;
+      --bar: #5cc486; --bar-bg: #2a362d;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.5; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: .95rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9a227; flex: none; }
+  .dot.ok { background: var(--accent); } .dot.err { background: #c0392b; }
+  progress { width: 100%; height: 8px; margin-top: 10px; accent-color: var(--accent); }
+  #drop { border: 2px dashed var(--border); border-radius: 14px; padding: 28px 16px; text-align: center;
+          cursor: pointer; transition: border-color .15s, background .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  #drop.disabled { opacity: .5; pointer-events: none; }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  button, label.btn { font: inherit; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--accent);
+                      background: var(--accent); color: #fff; cursor: pointer; }
+  button.secondary, label.btn.secondary { background: transparent; color: var(--accent); }
+  input[type=file] { display: none; }
+  #preview-wrap { display: none; text-align: center; }
+  #preview { max-width: 100%; max-height: 340px; border-radius: 10px; }
+  #result { display: none; }
+  .top1 { font-size: 1.35rem; font-weight: 700; margin: 0; }
+  .conf { color: var(--muted); margin: 2px 0 12px; }
+  .row { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 56px; gap: 10px; align-items: center; margin: 7px 0; font-size: .93rem; }
+  .track { height: 10px; background: var(--bar-bg); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--bar); border-radius: 6px; width: 0; transition: width .4s; }
+  .pct { text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; font-size: .92rem; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--accent); }
+  .small { color: var(--muted); font-size: .85rem; }
+  footer { color: var(--muted); font-size: .85rem; }
+  canvas { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🧅 Deteksi Penyakit Tanaman Bawang</h1>
+  <p class="sub">Unggah foto daun atau umbi bawang. Model ResNet50 berjalan <strong>langsung di browser Anda</strong>;
+     foto tidak dikirim ke server mana pun.</p>
+
+  <section class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Memuat model…</span></div>
+    <progress id="progress" value="0" max="100"></progress>
+  </section>
+
+  <section class="card">
+    <div id="drop" class="disabled" tabindex="0" role="button" aria-label="Unggah foto">
+      <div style="font-size:2rem">📷</div>
+      <div><strong>Seret foto ke sini</strong> atau pilih dari perangkat</div>
+      <div class="small">Format JPG, PNG, atau WebP</div>
+      <div class="btns">
+        <label class="btn">Pilih foto<input id="file" type="file" accept="image/*"></label>
+        <label class="btn secondary">Ambil foto<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="preview-wrap">
+    <img id="preview" alt="Foto yang diunggah">
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <p class="top1" id="top1"></p>
+    <p class="conf" id="conf"></p>
+    <div id="bars"></div>
+    <div class="warn" id="warn" style="display:none"></div>
+    <details>
+      <summary>Lihat semua kelas</summary>
+      <div id="all"></div>
+    </details>
+    <p class="small" id="timing"></p>
+  </section>
+
+  <footer>
+    <p><strong>Catatan:</strong> hasil ini hanya alat bantu, bukan diagnosis final. Model hanya mengenal kelas yang ada di datanya
+       dan akan tetap memilih salah satu kelas walaupun foto bukan tanaman bawang. Akurasi pada data uji sekitar
+       <span id="acc">90,5%</span>; kinerja pada foto lapangan bisa berbeda. Konfirmasikan dengan penyuluh pertanian atau ahli.</p>
+  </footer>
+</main>
+<canvas id="canvas" width="224" height="224"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+/* ===================== PENGATURAN (ubah bila perlu) ===================== */
+const MODEL_URL   = "model.onnx";          // bisa diganti URL lain yang mengizinkan CORS
+const CLASSES_URL = "class_names.json";
+const IMG_SIZE    = 224;
+const LOW_CONF    = 0.60;                  // di bawah ini tampilkan peringatan
+const ORT_WASM_PATH = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+/* ======================================================================== */
+
+const $ = id => document.getElementById(id);
+let session = null, classNames = [];
+
+/* Preprocessing identik dengan tf.keras.applications.resnet50.preprocess_input:
+   RGB -> BGR, lalu kurangi rata-rata ImageNet (B=103.939, G=116.779, R=123.68). Tanpa pembagian 255. */
+function preprocessRGBA(rgba, size) {
+  const n = size * size, out = new Float32Array(n * 3);
+  for (let i = 0, j = 0; i < n; i++, j += 3) {
+    const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+    out[j]     = b - 103.939;
+    out[j + 1] = g - 116.779;
+    out[j + 2] = r - 123.68;
+  }
+  return out;                               // susunan NHWC: [1, size, size, 3]
+}
+
+function softmaxIfNeeded(v) {
+  let sum = 0, ok = true;
+  for (const x of v) { sum += x; if (x < 0 || x > 1) ok = false; }
+  if (ok && Math.abs(sum - 1) < 1e-2) return Array.from(v);
+  const m = Math.max(...v), e = Array.from(v, x => Math.exp(x - m)), s = e.reduce((a, b) => a + b, 0);
+  return e.map(x => x / s);
+}
+
+function setStatus(text, state) {
+  $("statusText").textContent = text;
+  $("dot").className = "dot" + (state ? " " + state : "");
+}
+
+async function fetchWithProgress(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Gagal mengunduh ${url} (HTTP ${res.status})`);
+  const total = Number(res.headers.get("Content-Length")) || 0;
+  const reader = res.body.getReader(), chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.length;
+    const mb = (loaded / 1e6).toFixed(1);
+    if (total && loaded <= total) {
+      $("progress").value = (loaded / total) * 100;
+      setStatus(`Mengunduh model… ${mb} / ${(total / 1e6).toFixed(1)} MB`);
+    } else {
+      $("progress").removeAttribute("value");
+      setStatus(`Mengunduh model… ${mb} MB`);
+    }
+  }
+  const buf = new Uint8Array(loaded); let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return buf;
+}
+
+async function init() {
+  try {
+    ort.env.wasm.wasmPaths = ORT_WASM_PATH;
+    ort.env.wasm.numThreads = 1;            // GitHub Pages tidak mendukung multi-thread (cross-origin isolation)
+    const cr = await fetch(CLASSES_URL);
+    if (!cr.ok) throw new Error(`File ${CLASSES_URL} tidak ditemukan`);
+    classNames = await cr.json();
+    const bytes = await fetchWithProgress(MODEL_URL);
+    setStatus("Menyiapkan model…");
+    $("progress").removeAttribute("value");
+    session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+    $("progress").style.display = "none";
+    setStatus("Model siap. Silakan unggah foto.", "ok");
+    $("drop").classList.remove("disabled");
+  } catch (e) {
+    console.error(e);
+    $("progress").style.display = "none";
+    setStatus("Gagal memuat model: " + e.message, "err");
+  }
+}
+
+async function classify(file) {
+  if (!session) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = async () => {
+    $("preview").src = url; $("preview-wrap").style.display = "block";
+    const ctx = $("canvas").getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, IMG_SIZE, IMG_SIZE);               // diubah ke 224x224 seperti saat training
+    const data = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE).data;
+    setStatus("Menganalisis foto…");
+    await new Promise(r => setTimeout(r, 30));                  // beri kesempatan UI ter-render
+    try {
+      const t0 = performance.now();
+      const input = new ort.Tensor("float32", preprocessRGBA(data, IMG_SIZE), [1, IMG_SIZE, IMG_SIZE, 3]);
+      const out = await session.run({ [session.inputNames[0]]: input });
+      const probs = softmaxIfNeeded(out[session.outputNames[0]].data);
+      showResult(probs, performance.now() - t0);
+      setStatus("Model siap. Silakan unggah foto lain.", "ok");
+    } catch (e) {
+      console.error(e); setStatus("Gagal menganalisis: " + e.message, "err");
+    }
+  };
+  img.onerror = () => setStatus("File ini tidak dapat dibaca sebagai gambar.", "err");
+  img.src = url;
+}
+
+function barRow(name, p) {
+  const row = document.createElement("div"); row.className = "row";
+  const n = document.createElement("span"); n.textContent = name;
+  const t = document.createElement("div"); t.className = "track";
+  const f = document.createElement("div"); f.className = "fill"; t.appendChild(f);
+  const pc = document.createElement("span"); pc.className = "pct"; pc.textContent = (p * 100).toFixed(1) + "%";
+  row.append(n, t, pc);
+  requestAnimationFrame(() => { f.style.width = (p * 100).toFixed(1) + "%"; });
+  return row;
+}
+
+function showResult(probs, ms) {
+  const order = probs.map((p, i) => i).sort((a, b) => probs[b] - probs[a]);
+  const best = order[0];
+  $("top1").textContent = "Prediksi: " + (classNames[best] ?? "kelas " + best);
+  $("conf").textContent = "Tingkat keyakinan " + (probs[best] * 100).toFixed(1) + "%";
+  $("bars").replaceChildren(...order.slice(0, 3).map(i => barRow(classNames[i] ?? i, probs[i])));
+  $("all").replaceChildren(...order.map(i => barRow(classNames[i] ?? i, probs[i])));
+  const w = $("warn");
+  if (probs[best] < LOW_CONF) {
+    w.style.display = "block";
+    w.textContent = "Keyakinan model rendah. Foto mungkin kurang jelas, terlalu jauh, atau bukan tanaman bawang. Coba foto yang lebih dekat dan terang.";
+  } else { w.style.display = "none"; }
+  $("timing").textContent = "Waktu analisis: " + (ms / 1000).toFixed(2) + " detik (di perangkat Anda).";
+  $("result").style.display = "block";
+  $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---- interaksi ---- */
+for (const id of ["file", "camera"]) {
+  $(id).addEventListener("change", e => { if (e.target.files[0]) classify(e.target.files[0]); e.target.value = ""; });
+}
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f && f.type.startsWith("image/")) classify(f); });
+
+init();
+</script>
+</body>
+</html>
