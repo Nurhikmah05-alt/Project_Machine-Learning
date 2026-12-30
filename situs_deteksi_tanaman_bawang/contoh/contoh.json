@@ -1,0 +1,227 @@
+[
+ {
+  "label": "Alternaria_D",
+  "file": "contoh/alternaria-d/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Alternaria_D",
+  "file": "contoh/alternaria-d/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Alternaria_D",
+  "file": "contoh/alternaria-d/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Botrytis Leaf Blight",
+  "file": "contoh/botrytis-leaf-blight/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Botrytis Leaf Blight",
+  "file": "contoh/botrytis-leaf-blight/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Botrytis Leaf Blight",
+  "file": "contoh/botrytis-leaf-blight/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Bulb Rot",
+  "file": "contoh/bulb-rot/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Bulb Rot",
+  "file": "contoh/bulb-rot/2.jpg",
+  "split": "validasi"
+ },
+ {
+  "label": "Bulb Rot",
+  "file": "contoh/bulb-rot/3.jpg",
+  "split": "latih"
+ },
+ {
+  "label": "Bulb_blight-D",
+  "file": "contoh/bulb-blight-d/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Bulb_blight-D",
+  "file": "contoh/bulb-blight-d/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Bulb_blight-D",
+  "file": "contoh/bulb-blight-d/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Caterpillar-P",
+  "file": "contoh/caterpillar-p/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Caterpillar-P",
+  "file": "contoh/caterpillar-p/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Caterpillar-P",
+  "file": "contoh/caterpillar-p/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Downy mildew",
+  "file": "contoh/downy-mildew/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Downy mildew",
+  "file": "contoh/downy-mildew/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Downy mildew",
+  "file": "contoh/downy-mildew/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Fusarium-D",
+  "file": "contoh/fusarium-d/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Fusarium-D",
+  "file": "contoh/fusarium-d/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Fusarium-D",
+  "file": "contoh/fusarium-d/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Healthy leaves",
+  "file": "contoh/healthy-leaves/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Healthy leaves",
+  "file": "contoh/healthy-leaves/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Healthy leaves",
+  "file": "contoh/healthy-leaves/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Iris yellow virus_augment",
+  "file": "contoh/iris-yellow-virus-augment/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Iris yellow virus_augment",
+  "file": "contoh/iris-yellow-virus-augment/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Iris yellow virus_augment",
+  "file": "contoh/iris-yellow-virus-augment/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Purple blotch",
+  "file": "contoh/purple-blotch/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Purple blotch",
+  "file": "contoh/purple-blotch/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Purple blotch",
+  "file": "contoh/purple-blotch/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Rust",
+  "file": "contoh/rust/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Rust",
+  "file": "contoh/rust/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Rust",
+  "file": "contoh/rust/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Virosis-D",
+  "file": "contoh/virosis-d/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Virosis-D",
+  "file": "contoh/virosis-d/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Virosis-D",
+  "file": "contoh/virosis-d/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Xanthomonas Leaf Blight",
+  "file": "contoh/xanthomonas-leaf-blight/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Xanthomonas Leaf Blight",
+  "file": "contoh/xanthomonas-leaf-blight/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "Xanthomonas Leaf Blight",
+  "file": "contoh/xanthomonas-leaf-blight/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "onion1",
+  "file": "contoh/onion1/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "onion1",
+  "file": "contoh/onion1/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "onion1",
+  "file": "contoh/onion1/3.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "stemphylium Leaf Blight",
+  "file": "contoh/stemphylium-leaf-blight/1.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "stemphylium Leaf Blight",
+  "file": "contoh/stemphylium-leaf-blight/2.jpg",
+  "split": "uji"
+ },
+ {
+  "label": "stemphylium Leaf Blight",
+  "file": "contoh/stemphylium-leaf-blight/3.jpg",
+  "split": "uji"
+ }
+]
