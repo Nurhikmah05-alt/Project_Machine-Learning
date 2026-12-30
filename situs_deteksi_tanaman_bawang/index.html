@@ -358,7 +358,6 @@ footer a{color:#fff}
     </div>
     <div class="fchips" id="fchips" role="tablist" aria-label="Filter kelas"></div>
     <div class="gal" id="gal"></div>
-    <p class="small">Label <b>Data uji</b> berarti foto tidak dipakai saat training. Label <b>Data latih</b> berarti model pernah melihatnya (dipakai hanya jika data uji kelas itu kurang dari 3), jadi hasilnya cenderung lebih bagus dari kondisi sebenarnya.</p>
   </div>
 </section>
 
@@ -366,13 +365,11 @@ footer a{color:#fff}
   <div class="container two">
     <div class="tech">
       <h3><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Teknologi yang Digunakan</h3>
-      <p>Model dilatih dengan transfer learning, lalu diekspor ke format ONNX agar bisa berjalan langsung di browser tanpa server.</p>
       <div class="tchips"><span class="tchip">TensorFlow / Keras</span><span class="tchip">ResNet-50</span><span class="tchip">ONNX Runtime Web</span><span class="tchip">GitHub Pages</span></div>
     </div>
     <div class="note">
       <h3><svg class="ic" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Catatan Penting</h3>
       <p>Hasil ini hanya alat bantu, bukan diagnosis final. Model hanya mengenal kelas yang ada di datanya dan tetap memilih salah satu kelas walaupun foto bukan tanaman bawang.</p>
-      <p>Akurasi pada data uji sekitar <span class="acc">90,5%</span>; pada foto lapangan hasilnya bisa berbeda. Konsultasikan dengan penyuluh pertanian untuk penanganan lebih lanjut.</p>
     </div>
   </div>
 </section>
@@ -381,8 +378,8 @@ footer a{color:#fff}
 <footer>
   <div class="container">
     <a class="brand" href="#beranda"><span class="lg">🧅</span><span><b>RES-ONION</b><small>ONION SCAN AI</small></span></a>
-    <span>© 2026 RES-ONION · Deteksi Penyakit Bawang Berbasis Web Statis</span>
-    <span>Dibuat untuk Petani &amp; Peneliti</span>
+    <span>© 2026 RES-ONION · Deteksi Penyakit Bawang Berbasis Web Statis (By Nurhikmah)</span>
+    <span>Dibuat untuk UAS Machine Learning</span>
   </div>
 </footer>
 <canvas id="canvas" width="224" height="224" hidden></canvas>
@@ -391,15 +388,15 @@ footer a{color:#fff}
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script>
 /* ===================== PENGATURAN (ubah bila perlu) ===================== */
-const MODEL_URL     = "model.onnx";            // boleh diganti URL lain yang mengizinkan CORS
+const MODEL_URL     = "model.onnx";            
 const CLASSES_URL   = "class_names.json";
-const EXAMPLES_URL  = "contoh/contoh.json";    // dibuat otomatis oleh notebook (3 foto per kelas)
-const ACCURACY      = "90,5%";                 // ubah bila melatih ulang
+const EXAMPLES_URL  = "contoh/contoh.json";    
+const ACCURACY      = "90,5%";                 
 const IMG_SIZE      = 224;
-const LOW_CONF      = 0.60;                    // di bawah ini: "keyakinan rendah"
-const AMBIGUOUS_GAP = 0.20;                    // selisih top-1 dan top-2 di bawah ini: "model ragu"
+const LOW_CONF      = 0.60;                  
+const AMBIGUOUS_GAP = 0.20;                   
 const ORT_WASM_PATH = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-const LABEL_ALIAS   = {};                      // contoh: {"Healthy leaves": "Daun sehat"}
+const LABEL_ALIAS   = {};                   
 /* ======================================================================== */
 
 const $ = id => document.getElementById(id);
@@ -432,6 +429,7 @@ function prettyName(raw) {
   if (LABEL_ALIAS[raw]) return LABEL_ALIAS[raw];
   return String(raw).replace(/_augment$/i, "").replace(/_/g, " ").trim();
 }
+const SPLIT_LABEL = { uji: "Data uji", validasi: "Data validasi", latih: "Data latih" };
 const isHealthy = name => /healthy|sehat/i.test(String(name));
 
 function toast(msg) {
@@ -550,7 +548,7 @@ function renderGallery() {
     const body = document.createElement("div"); body.className = "b";
     const tags = document.createElement("div"); tags.className = "tags";
     const t1 = document.createElement("span"); t1.className = "tag " + (isHealthy(x.label) ? "good" : "bad"); t1.textContent = isHealthy(x.label) ? "Sehat" : "Penyakit";
-    const t2 = document.createElement("span"); t2.className = "tag sp"; t2.textContent = x.split === "latih" ? "Data latih" : "Data uji";
+    const t2 = document.createElement("span"); t2.className = "tag sp"; t2.textContent = SPLIT_LABEL[x.split] || "Data uji";
     tags.append(t1, t2);
     const nm = document.createElement("div"); nm.className = "n"; nm.textContent = prettyName(x.label);
     body.append(tags, nm);
@@ -692,7 +690,7 @@ function showResult(probs, ms) {
   if (currentTruth) {
     const same = currentTruth === name;
     tr.hidden = false; tr.className = "truth " + (same ? "ok" : "no");
-    tr.textContent = (same ? "✓ Cocok dengan label dataset: " : "✗ Berbeda dari label dataset: ") + prettyName(currentTruth) + (currentSplit === "latih" ? " (data latih)" : " (data uji)");
+    tr.textContent = (same ? "✓ Cocok dengan label dataset: " : "✗ Berbeda dari label dataset: ") + prettyName(currentTruth) + " (" + (SPLIT_LABEL[currentSplit] || "Data uji").toLowerCase() + ")";
   } else { tr.hidden = true; }
 
   const msgs = [];
